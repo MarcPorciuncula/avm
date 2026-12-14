@@ -11,6 +11,7 @@ import {
   ensureHostScaffolding,
   getDockerMountArgs,
   registerContainer,
+  runContainerOnStartHook,
   startDockerDaemonIfConfigured,
 } from "../../lib/session.ts";
 import {
@@ -113,6 +114,8 @@ export const createCommand = defineCommand({
 
     console.log(`==> Starting sshd in ${vmName}...`);
     await ensureSshd(vmName, `${vmName}.orb.local`, sshPort);
+
+    await runContainerOnStartHook(vmName);
 
     await syncHostIntegrations();
 

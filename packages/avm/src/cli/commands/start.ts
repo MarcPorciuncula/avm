@@ -6,6 +6,7 @@ import { openInEditor, resolveEditorCli } from "../../lib/editor.ts";
 import {
   applyPostCreationSetup,
   ensureHostScaffolding,
+  runContainerOnStartHook,
   startDockerDaemonIfConfigured,
 } from "../../lib/session.ts";
 import { readState } from "../../lib/state.ts";
@@ -94,6 +95,8 @@ export const startCommand = defineCommand({
       console.log(`==> Starting sshd in ${vmName}...`);
       await ensureSshd(vmName, vm.sshHost, vm.sshPort);
     }
+
+    await runContainerOnStartHook(vmName);
 
     const sshInstalled =
       vm.sshPort != null &&

@@ -258,6 +258,28 @@ export async function startDockerDaemonIfConfigured(
   await $`docker exec -u root ${containerName} /opt/avm/start-dockerd.sh`;
 }
 
+/** Optional container-local hook executed as root on `avm create` and `avm start`. */
+export const CONTAINER_ON_START_HOOK = "/etc/avm/on-start.sh";
+
+/**
+ * Run `/etc/avm/on-start.sh` inside the container when present and executable.
+ * Runs after `/etc/environment` and `sshd` setup so container-local services
+ * see the synced PATH and `AVM_*` variables while SSH remains available if
+ * the hook fails.
+ */
+export async function runContainerOnStartHook(
+  containerName: string,
+): Promise<void> {
+  const check =
+    await $`docker exec -u root ${containerName} test -x ${CONTAINER_ON_START_HOOK}`
+      .nothrow()
+      .quiet();
+  if (check.exitCode !== 0) return;
+
+  console.log(`==> Running ${CONTAINER_ON_START_HOOK} in ${containerName}...`);
+  await $({ stdio: "inherit" })`docker exec -u root ${containerName} ${CONTAINER_ON_START_HOOK}`;
+}
+
 /**
  * Generate the host-side `~/.avm/AGENTS.md` that every container sees
  * mounted to each path declared in `config.agents_md`. Updates propagate
